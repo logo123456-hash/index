@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>企业人事管理系统 — Spring Boot + Vue 3</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --primary: #409EFF;
+  --primary-light: #ECF5FF;
+  --primary-dark: #337ecc;
+  --success: #67C23A;
+  --success-light: #F0F9EB;
+  --warning: #E6A23C;
+  --warning-light: #FDF6EC;
+  --danger: #F56C6C;
+  --danger-light: #FEF0F0;
+  --info: #909399;
+  --info-light: #F4F4F5;
+  --text-primary: #303133;
+  --text-regular: #606266;
+  --text-secondary: #909399;
+  --text-placeholder: #C0C4CC;
+  --border: #DCDFE6;
+  --border-light: #E4E7ED;
+  --bg: #F5F7FA;
+  --bg-white: #FFFFFF;
+  --sidebar-w: 200px;
+  --header-h: 60px;
+  --radius: 4px;
+  --shadow: 0 2px 12px 0 rgba(0,0,0,.1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif; font-size: 14px; color: var(--text-primary); background: var(--bg); }
+
+/* Layout */
+.layout { display: flex; height: 100vh; overflow: hidden; }
+
+/* Sidebar */
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: #304156; display: flex; flex-direction: column;
+  overflow-y: auto; transition: width .28s;
+}
+.sidebar-logo {
+  height: var(--header-h); display: flex; align-items: center;
+  padding: 0 16px; background: #263445; gap: 10px; flex-shrink: 0;
+}
+.sidebar-logo-icon { width: 32px; height: 32px; background: var(--primary); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; flex-shrink: 0; }
+.sidebar-logo-text { color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.nav-group-title { padding: 12px 16px 6px; font-size: 11px; color: rgba(255,255,255,.45); text-transform: uppercase; letter-spacing: .8px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 13px 16px; cursor: pointer; color: rgba(255,255,255,.7);
+  font-size: 13px; transition: all .2s; position: relative;
+  border-left: 3px solid transparent;
+}
+.nav-item:hover { background: rgba(255,255,255,.08); color: #fff; }
+.nav-item.active { background: var(--primary); color: #fff; border-left-color: #fff; }
+.nav-item .nav-icon { font-size: 16px; width: 18px; text-align: center; flex-shrink: 0; }
+.nav-badge { background: var(--danger); color: #fff; border-radius: 10px; padding: 0 6px; font-size: 11px; margin-left: auto; }
+
+/* Header */
+.header {
+  height: var(--header-h); background: #fff; border-bottom: 1px solid var(--border-light);
+  display: flex; align-items: center; padding: 0 20px; gap: 12px;
+  box-shadow: 0 1px 4px rgba(0,21,41,.08); flex-shrink: 0;
+}
+.header-breadcrumb { flex: 1; display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.breadcrumb-sep { color: var(--text-placeholder); }
+.breadcrumb-current { color: var(--text-primary); font-weight: 500; }
+.breadcrumb-home { color: var(--text-secondary); }
+.header-actions { display: flex; align-items: center; gap: 14px; }
+.header-icon-btn { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-regular); font-size: 18px; position: relative; }
+.header-icon-btn:hover { background: var(--bg); }
+.badge-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; background: var(--danger); border-radius: 50%; border: 2px solid #fff; }
+.user-info { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 10px; border-radius: var(--radius); }
+.user-info:hover { background: var(--bg); }
+.user-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+.user-name { font-size: 13px; color: var(--text-regular); }
+
+/* Main */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+.content { flex: 1; overflow-y: auto; padding: 20px; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* El-Card */
+.el-card {
+  background: #fff; border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: 0 2px 12px 0 rgba(0,0,0,.04); margin-bottom: 16px; overflow: hidden;
+}
+.el-card-header {
+  padding: 14px 20px; border-bottom: 1px solid var(--border-light);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.el-card-header-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.el-card-body { padding: 20px; }
+
+/* Stats */
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 16px; }
+.stat-card {
+  background: #fff; border-radius: var(--radius); padding: 20px;
+  border: 1px solid var(--border-light); display: flex; align-items: center; gap: 16px;
+  box-shadow: 0 2px 12px 0 rgba(0,0,0,.04);
+}
+.stat-icon { width: 56px; height: 56px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+.stat-icon.blue { background: #ECF5FF; color: var(--primary); }
+.stat-icon.green { background: #F0F9EB; color: var(--success); }
+.stat-icon.orange { background: #FDF6EC; color: var(--warning); }
+.stat-icon.red { background: #FEF0F0; color: var(--danger); }
+.stat-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+.stat-value { font-size: 26px; font-weight: 700; color: var(--text-primary); line-height: 1; }
+.stat-sub { font-size: 12px; color: var(--text-placeholder); margin-top: 4px; }
+
+/* Grid */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+/* El-Table */
+.el-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.el-table th {
+  background: #FAFAFA; padding: 10px 12px; text-align: left;
+  font-weight: 500; color: var(--text-regular); border-bottom: 1px solid var(--border-light);
+  white-space: nowrap;
+}
+.el-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-light); color: var(--text-regular); }
+.el-table tr:last-child td { border-bottom: none; }
+.el-table tr:hover td { background: var(--primary-light); }
+.table-wrap { border: 1px solid var(--border-light); border-radius: var(--radius); overflow: hidden; }
+
+/* Tags */
+.el-tag { display: inline-flex; align-items: center; padding: 0 8px; height: 24px; border-radius: 3px; font-size: 12px; font-weight: 500; border: 1px solid; }
+.el-tag.success { background: var(--success-light); color: var(--success); border-color: #b3e19d; }
+.el-tag.danger { background: var(--danger-light); color: var(--danger); border-color: #fcd3d3; }
+.el-tag.warning { background: var(--warning-light); color: var(--warning); border-color: #f3d19e; }
+.el-tag.info { background: var(--info-light); color: var(--info); border-color: #d3d4d6; }
+.el-tag.primary { background: var(--primary-light); color: var(--primary); border-color: #b3d8ff; }
+
+/* Buttons */
+.el-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 8px 15px; border-radius: var(--radius); font-size: 13px;
+  cursor: pointer; border: 1px solid; transition: all .2s; white-space: nowrap;
+}
+.el-btn:active { transform: scale(.98); }
+.el-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.el-btn.primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+.el-btn.success { background: var(--success); color: #fff; border-color: var(--success); }
+.el-btn.danger { background: #fff; color: var(--danger); border-color: var(--danger); }
+.el-btn.danger:hover { background: var(--danger); color: #fff; }
+.el-btn.default { background: #fff; color: var(--text-regular); border-color: var(--border); }
+.el-btn.default:hover { color: var(--primary); border-color: var(--primary); background: var(--primary-light); }
+.el-btn.sm { padding: 5px 10px; font-size: 12px; }
+.el-btn.text { background: none; border: none; color: var(--primary); padding: 4px 6px; }
+.el-btn.text:hover { background: var(--primary-light); }
+.el-btn.text.danger-t { color: var(--danger); }
+.el-btn.text.danger-t:hover { background: var(--danger-light); }
+
+/* Form */
+.el-form-item { margin-bottom: 16px; }
+.el-form-label { font-size: 13px; color: var(--text-regular); margin-bottom: 6px; display: block; }
+.el-input, .el-select {
+  width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius);
+  font-size: 13px; color: var(--text-primary); background: #fff; outline: none;
+  transition: border-color .2s;
+}
+.el-input:focus, .el-select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(64,158,255,.15); }
+.el-input-group { display: flex; gap: 10px; }
+.el-input-group .el-input { flex: 1; }
+.search-bar { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; flex-wrap: wrap; }
+.captcha-box {
+  width: 110px; height: 36px; background: linear-gradient(135deg,#e3eeff,#f0f4ff);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Courier New',monospace; font-size: 20px; font-weight: 700;
+  color: #2d5fa6; letter-spacing: 5px; cursor: pointer; user-select: none;
+  text-decoration: line-through wavy rgba(100,100,200,.3);
+}
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Tabs */
+.el-tabs { border-bottom: 2px solid var(--border-light); margin-bottom: 16px; display: flex; gap: 0; }
+.el-tab {
+  padding: 10px 20px; cursor: pointer; font-size: 14px; color: var(--text-secondary);
+  border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s;
+}
+.el-tab:hover { color: var(--primary); }
+.el-tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 500; }
+
+/* Pagination */
+.pagination { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 16px; }
+.page-btn {
+  min-width: 30px; height: 30px; padding: 0 6px; display: flex; align-items: center;
+  justify-content: center; border: 1px solid var(--border); border-radius: var(--radius);
+  cursor: pointer; font-size: 13px; background: #fff; color: var(--text-regular);
+}
+.page-btn:hover { border-color: var(--primary); color: var(--primary); }
+.page-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.page-info { font-size: 13px; color: var(--text-secondary); margin-right: 8px; }
+
+/* Tree */
+.tree-node { padding: 7px 12px; cursor: pointer; border-radius: var(--radius); display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-regular); }
+.tree-node:hover { background: var(--primary-light); color: var(--primary); }
+.tree-node.selected { background: var(--primary-light); color: var(--primary); font-weight: 500; }
+.tree-node .node-icon { font-size: 14px; }
+.tree-children { padding-left: 18px; }
+
+/* Dialog */
+.dialog-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+.dialog-box {
+  background: #fff; border-radius: 4px; width: 520px; max-height: 85vh;
+  overflow-y: auto; box-shadow: 0 2px 12px 0 rgba(0,0,0,.3);
+}
+.dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border-light); }
+.dialog-title { font-size: 16px; font-weight: 600; }
+.dialog-close { cursor: pointer; color: var(--text-secondary); font-size: 18px; line-height: 1; }
+.dialog-body { padding: 20px; }
+.dialog-footer { padding: 12px 20px; border-top: 1px solid var(--border-light); display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Misc */
+.divider { height: 1px; background: var(--border-light); margin: 16px 0; }
+.text-right { text-align: right; }
+.mt-12 { margin-top: 12px; }
+.mt-16 { margin-top: 16px; }
+.mb-16 { margin-bottom: 16px; }
+.flex { display: flex; }
+.flex-center { display: flex; align-items: center; }
+.gap-8 { gap: 8px; }
+.gap-12 { gap: 12px; }
+.ml-auto { margin-left: auto; }
+.text-primary-c { color: var(--primary); }
+.text-danger-c { color: var(--danger); }
+.text-success-c { color: var(--success); }
+.text-warning-c { color: var(--warning); }
+.text-secondary-c { color: var(--text-secondary); }
+.font-bold { font-weight: 600; }
+.progress-bar { height: 6px; background: var(--border-light); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width .4s; }
+
+/* Login page */
+.login-wrap { min-height: 100vh; background: linear-gradient(135deg, #1a3c5e 0%, #2d6a9f 50%, #1a3c5e 100%); display: flex; align-items: center; justify-content: center; }
+.login-card { background: #fff; border-radius: 8px; padding: 40px; width: 400px; box-shadow: 0 8px 32px rgba(0,0,0,.25); }
+.login-logo { text-align: center; margin-bottom: 28px; }
+.login-logo h1 { font-size: 22px; font-weight: 700; color: var(--text-primary); margin-top: 10px; }
+.login-logo p { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+.login-logo-icon { width: 56px; height: 56px; background: var(--primary); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 26px; color: #fff; margin: 0 auto; }
+
+/* Alert */
+.el-alert { padding: 10px 14px; border-radius: var(--radius); display: flex; align-items: flex-start; gap: 8px; font-size: 13px; border: 1px solid; margin-bottom: 12px; }
+.el-alert.success { background: var(--success-light); color: #4a9d27; border-color: #b3e19d; }
+.el-alert.danger { background: var(--danger-light); color: #c45656; border-color: #fcd3d3; }
+.el-alert.warning { background: var(--warning-light); color: #b07d2a; border-color: #f3d19e; }
+.el-alert.info { background: var(--info-light); color: var(--info); border-color: #d3d4d6; }
+
+/* Timeline */
+.timeline { padding: 0; }
+.timeline-item { display: flex; gap: 12px; padding-bottom: 16px; position: relative; }
+.timeline-item:not(:last-child)::before { content: ''; position: absolute; left: 9px; top: 20px; bottom: 0; width: 1px; background: var(--border-light); }
+.timeline-dot { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #fff; margin-top: 2px; }
+.timeline-content { flex: 1; }
+.timeline-title { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+.timeline-desc { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+.timeline-time { font-size: 11px; color: var(--text-placeholder); margin-top: 2px; }
+
+/* Salary breakdown */
+.salary-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border-light); font-size: 13px; }
+.salary-item:last-child { border-bottom: none; font-size: 15px; font-weight: 700; padding-top: 12px; }
+.salary-label { color: var(--text-regular); }
+
+/* Steps */
+.steps-bar { display: flex; margin-bottom: 24px; }
+.step-item { flex: 1; display: flex; flex-direction: column; align-items: center; position: relative; }
+.step-item:not(:last-child)::after { content: ''; position: absolute; top: 16px; left: 55%; width: 90%; height: 1px; background: var(--border); }
+.step-item:not(:last-child).done::after { background: var(--primary); }
+.step-circle { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: #fff; color: var(--text-secondary); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; z-index: 1; }
+.step-circle.done { background: var(--primary); border-color: var(--primary); color: #fff; }
+.step-circle.active { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+.step-label { font-size: 12px; margin-top: 6px; color: var(--text-secondary); }
+.step-label.done, .step-label.active { color: var(--primary); }
+
+/* Salary calc */
+.calc-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.calc-row label { width: 90px; font-size: 13px; color: var(--text-regular); flex-shrink: 0; }
+.calc-row input[type=range] { flex: 1; accent-color: var(--primary); }
+.calc-row .calc-val { width: 80px; text-align: right; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+
+/* Report */
+.report-card { background: #fff; border: 1px solid var(--border-light); border-radius: var(--radius); padding: 16px; }
+.report-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c0c4cc; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #909399; }
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN PAGE ===== -->
+<div id="login-page" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">&#128188;</div>
+      <h1>企业人事管理系统</h1>
+      <p>Spring Boot + Vue 3 + Element Plus</p>
+    </div>
+    <div id="login-err" style="display:none"></div>
+    <div class="el-form-item">
+      <label class="el-form-label">&#128100; 用户名</label>
+      <input class="el-input" id="username" placeholder="请输入用户名" value="admin">
+    </div>
+    <div class="el-form-item">
+      <label class="el-form-label">&#128274; 密码</label>
+      <input class="el-input" id="password" type="password" placeholder="请输入密码" value="Admin@2024">
+    </div>
+    <div class="el-form-item">
+      <label class="el-form-label">&#128272; 验证码</label>
+      <div class="el-input-group">
+        <input class="el-input" id="captcha-input" placeholder="请输入右侧验证码">
+        <div class="captcha-box" id="captcha-box" onclick="refreshCaptcha()" title="点击刷新">K7P2</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-placeholder);margin-top:4px">点击验证码图片可刷新</div>
+    </div>
+    <button class="el-btn primary" style="width:100%;justify-content:center;height:40px;font-size:14px;margin-top:8px" onclick="doLogin()">
+      登 录
+    </button>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-light);display:flex;justify-content:space-between">
+      <span class="el-btn text sm" style="color:var(--text-secondary)">&#128100; admin / &#128101; hr_zhang / &#128101; emp_001</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="main-app" class="layout" style="display:none">
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">&#128188;</div>
+    <div class="sidebar-logo-text">人事管理系统</div>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:8px 0">
+    <div class="nav-group-title">首页</div>
+    <div class="nav-item active" id="nav-dashboard" onclick="navTo('dashboard','仪表盘')">
+      <span class="nav-icon">&#128202;</span> 仪表盘
+    </div>
+    <div class="nav-group-title">系统管理</div>
+    <div class="nav-item" id="nav-perm" onclick="navTo('perm','权限管理')">
+      <span class="nav-icon">&#128737;</span> 权限管理
+    </div>
+    <div class="nav-item" id="nav-dept" onclick="navTo('dept','部门管理')">
+      <span class="nav-icon">&#127970;</span> 部门管理
+    </div>
+    <div class="nav-group-title">人事业务</div>
+    <div class="nav-item" id="nav-emp" onclick="navTo('emp','员工信息管理')">
+      <span class="nav-icon">&#128101;</span> 员工信息管理
+    </div>
+    <div class="nav-item" id="nav-att" onclick="navTo('att','考勤管理')">
+      <span class="nav-icon">&#128197;</span> 考勤管理
+      <span class="nav-badge">3</span>
+    </div>
+    <div class="nav-item" id="nav-sal" onclick="navTo('sal','薪酬管理')">
+      <span class="nav-icon">&#128176;</span> 薪酬管理
+    </div>
+    <div class="nav-item" id="nav-rpt" onclick="navTo('rpt','数据报表')">
+      <span class="nav-icon">&#128200;</span> 数据报表
+    </div>
+    <div class="nav-group-title">工具</div>
+    <div class="nav-item" id="nav-calc" onclick="navTo('calc','薪酬计算器')">
+      <span class="nav-icon">&#129518;</span> 薪酬计算器
+    </div>
+  </div>
+  <div style="padding:12px 16px;border-top:1px solid rgba(255,255,255,.1)">
+    <div style="display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.7);font-size:12px">
+      <div style="width:30px;height:30px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;flex-shrink:0" id="user-av">管</div>
+      <div style="min-width:0">
+        <div style="color:#fff;font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="user-name-sb">系统管理员</div>
+        <div style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="user-role-sb">ROLE_ADMIN</div>
+      </div>
+      <span style="cursor:pointer;margin-left:auto;font-size:16px" onclick="doLogout()" title="退出登录">&#9196;</span>
+    </div>
+  </div>
+</aside>
+
+<!-- Main content -->
+<div class="main">
+  <!-- Header -->
+  <header class="header">
+    <div class="header-breadcrumb">
+      <span class="breadcrumb-home">首页</span>
+      <span class="breadcrumb-sep">/</span>
+      <span class="breadcrumb-current" id="breadcrumb">仪表盘</span>
+    </div>
+    <div class="header-actions">
+      <div class="header-icon-btn" onclick="document.getElementById('notif-panel').style.display=document.getElementById('notif-panel').style.display==='block'?'none':'block'" title="通知">
+        &#128276;<div class="badge-dot"></div>
+      </div>
+      <div class="header-icon-btn" title="全屏">&#9974;</div>
+      <div class="user-info">
+        <div class="user-avatar" id="user-av-hd">管</div>
+        <span class="user-name" id="user-name-hd">系统管理员</span>
+        <span style="font-size:12px;color:var(--text-placeholder)">&#9660;</span>
+      </div>
+    </div>
+    <!-- Notification dropdown -->
+    <div id="notif-panel" style="display:none;position:absolute;top:56px;right:16px;width:340px;background:#fff;border:1px solid var(--border-light);border-radius:var(--radius);box-shadow:var(--shadow);z-index:999">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border-light);font-weight:600;font-size:14px">消息通知</div>
+      <div id="notif-list" style="max-height:300px;overflow-y:auto"></div>
+    </div>
+  </header>
+
+  <!-- Pages -->
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-icon blue">&#128101;</div><div><div class="stat-label">在职员工</div><div class="stat-value">328</div><div class="stat-sub" style="color:var(--success)">&#9650; 本月新增 12 人</div></div></div>
+        <div class="stat-card"><div class="stat-icon green">&#127970;</div><div><div class="stat-label">部门总数</div><div class="stat-value">14</div><div class="stat-sub">含 5 个二级部门</div></div></div>
+        <div class="stat-card"><div class="stat-icon orange">&#128197;</div><div><div class="stat-label">今日出勤率</div><div class="stat-value">94.2%</div><div class="stat-sub" style="color:var(--warning)">8 迟到 · 11 缺勤</div></div></div>
+        <div class="stat-card"><div class="stat-icon red">&#128176;</div><div><div class="stat-label">本月薪酬总额</div><div class="stat-value">¥218万</div><div class="stat-sub" style="color:var(--success)">&#9650; 较上月 +2.3%</div></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="el-card">
+          <div class="el-card-header">
+            <span class="el-card-header-title">待处理审批</span>
+            <span class="el-tag danger">5 条待处理</span>
+          </div>
+          <div class="el-card-body" style="padding:12px 20px" id="dash-approvals">
+            <div class="flex-center gap-8" style="padding:10px 0;border-bottom:1px solid var(--border-light)">
+              <div style="width:36px;height:36px;border-radius:50%;background:#FDF6EC;color:var(--warning);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">张</div>
+              <div style="flex:1"><div style="font-size:13px;font-weight:500">张明远 — 迟到申诉</div><div style="font-size:12px;color:var(--text-secondary)">09:35 打卡，申请豁免地铁故障</div></div>
+              <button class="el-btn success sm" onclick="quickApprove(this)">通过</button>
+              <button class="el-btn danger sm" onclick="quickReject(this)">驳回</button>
+            </div>
+            <div class="flex-center gap-8" style="padding:10px 0;border-bottom:1px solid var(--border-light)">
+              <div style="width:36px;height:36px;border-radius:50%;background:#ECF5FF;color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">李</div>
+              <div style="flex:1"><div style="font-size:13px;font-weight:500">李晓彤 — 缺勤申请</div><div style="font-size:12px;color:var(--text-secondary)">6月3日病假，附医院证明</div></div>
+              <button class="el-btn success sm" onclick="quickApprove(this)">通过</button>
+              <button class="el-btn danger sm" onclick="quickReject(this)">驳回</button>
+            </div>
+            <div class="flex-center gap-8" style="padding:10px 0">
+              <div style="width:36px;height:36px;border-radius:50%;background:#F0F9EB;color:var(--success);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">王</div>
+              <div style="flex:1"><div style="font-size:13px;font-weight:500">王建国 — 转岗申请</div><div style="font-size:12px;color:var(--text-secondary)">研发中心 → 产品部，待审核</div></div>
+              <button class="el-btn success sm" onclick="quickApprove(this)">通过</button>
+              <button class="el-btn danger sm" onclick="quickReject(this)">驳回</button>
+            </div>
+          </div>
+        </div>
+        <div class="el-card">
+          <div class="el-card-header"><span class="el-card-header-title">系统运行状态</span><span class="el-tag success">运行正常</span></div>
+          <div class="el-card-body">
+            <div style="margin-bottom:12px"><div class="flex-center gap-8 mb-4" style="font-size:13px;margin-bottom:4px"><span style="flex:1">API 平均响应时间</span><span style="font-weight:600;color:var(--success)">213ms</span></div><div class="progress-bar"><div class="progress-fill" style="width:22%;background:var(--success)"></div></div></div>
+            <div style="margin-bottom:12px"><div class="flex-center gap-8" style="font-size:13px;margin-bottom:4px"><span style="flex:1">数据库连接池使用率</span><span style="font-weight:600">24%</span></div><div class="progress-bar"><div class="progress-fill" style="width:24%;background:var(--primary)"></div></div></div>
+            <div style="margin-bottom:12px"><div class="flex-center gap-8" style="font-size:13px;margin-bottom:4px"><span style="flex:1">JVM 堆内存占用</span><span style="font-weight:600;color:var(--warning)">62%</span></div><div class="progress-bar"><div class="progress-fill" style="width:62%;background:var(--warning)"></div></div></div>
+            <div><div class="flex-center gap-8" style="font-size:13px;margin-bottom:4px"><span style="flex:1">今日活跃用户</span><span style="font-weight:600">47人</span></div><div class="progress-bar"><div class="progress-fill" style="width:47%;background:var(--primary)"></div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="el-card">
+        <div class="el-card-header">
+          <span class="el-card-header-title">月度考勤率趋势</span>
+          <div class="flex-center gap-12" style="font-size:12px;color:var(--text-secondary)">
+            <span><span style="display:inline-block;width:10px;height:3px;background:var(--primary);border-radius:2px;margin-right:5px"></span>实际出勤率</span>
+            <span><span style="display:inline-block;width:10px;height:3px;background:var(--success);border-radius:2px;margin-right:5px;border-top:1px dashed var(--success)"></span>目标 95%</span>
+          </div>
+        </div>
+        <div class="el-card-body"><div style="position:relative;height:180px"><canvas id="dash-trend" role="img" aria-label="月度出勤率趋势折线图">1月92%,2月89%,3月94%,4月91%,5月95%,6月94%</canvas></div></div>
+      </div>
+    </div>
+
+    <!-- PERMISSION MANAGEMENT (图5-2) -->
+    <div class="page" id="page-perm">
+      <div class="el-tabs">
+        <div class="el-tab active" onclick="switchTab(this,'perm-role')">角色管理</div>
+        <div class="el-tab" onclick="switchTab(this,'perm-user')">用户账号</div>
+        <div class="el-tab" onclick="switchTab(this,'perm-matrix')">权限矩阵</div>
+      </div>
+      <div id="perm-role">
+        <div class="search-bar">
+          <button class="el-btn primary" onclick="openDialog('role-dialog')">+ 新增角色</button>
+          <input class="el-input" placeholder="搜索角色名称..." style="width:200px">
+        </div>
+        <div class="table-wrap">
+          <table class="el-table"><thead><tr><th>角色名称</th><th>角色编码</th><th>状态</th><th>描述</th><th>创建时间</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td><span style="font-weight:600">超级管理员</span></td><td><code style="background:var(--bg);padding:2px 6px;border-radius:3px;font-family:monospace;font-size:12px">ROLE_ADMIN</code></td><td><span class="el-tag success">启用</span></td><td>拥有所有系统权限</td><td>2025-01-01</td><td><button class="el-btn text sm">编辑</button><button class="el-btn text sm danger-t">删除</button></td></tr>
+            <tr><td><span style="font-weight:600">HR 专员</span></td><td><code style="background:var(--bg);padding:2px 6px;border-radius:3px;font-family:monospace;font-size:12px">ROLE_HR</code></td><td><span class="el-tag success">启用</span></td><td>人事日常业务操作</td><td>2025-01-01</td><td><button class="el-btn text sm">编辑</button><button class="el-btn text sm danger-t">删除</button></td></tr>
+            <tr><td><span style="font-weight:600">普通员工</span></td><td><code style="background:var(--bg);padding:2px 6px;border-radius:3px;font-family:monospace;font-size:12px">ROLE_EMPLOYEE</code></td><td><span class="el-tag success">启用</span></td><td>仅查看本人相关信息</td><td>2025-01-01</td><td><button class="el-btn text sm">编辑</button><button class="el-btn text sm danger-t">删除</button></td></tr>
+            <tr><td><span style="font-weight:600">审计员</span></td><td><code style="background:var(--bg);padding:2px 6px;border-radius:3px;font-family:monospace;font-size:12px">ROLE_AUDITOR</code></td><td><span class="el-tag info">禁用</span></td><td>薪酬变更审计日志查阅</td><td>2025-03-01</td><td><button class="el-btn text sm">编辑</button><button class="el-btn text sm danger-t">删除</button></td></tr>
+          </tbody></table>
+        </div>
+        <div class="pagination"><span class="page-info">共 4 条</span><div class="page-btn active">1</div></div>
+      </div>
+      <div id="perm-user" style="display:none">
+        <div class="search-bar">
+          <button class="el-btn primary">+ 新增账号</button>
+          <input class="el-input" placeholder="用户名 / 姓名..." style="width:200px">
+          <select class="el-select" style="width:140px"><option>全部状态</option><option>启用</option><option>禁用</option></select>
+        </div>
+        <div class="table-wrap">
+          <table class="el-table"><thead><tr><th>用户名</th><th>姓名</th><th>角色</th><th>状态</th><th>最后登录</th><th>创建时间</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td>admin</td><td>系统管理员</td><td><span class="el-tag primary">ROLE_ADMIN</span></td><td><span class="el-tag success">启用</span></td><td>2026-06-01 09:12</td><td>2025-01-01</td><td><button class="el-btn text sm">编辑</button><button class="el-btn text sm">重置密码</button></td></tr>
+            <tr><td>hr_zhang</td><td>张丽华</td><td><span class="el-tag info">ROLE_HR</span></td><td><span class="el-tag success">启用</span></td><td>2026-06-01 08:55</td><td>2025-03-01</td><td><button class="el-btn text sm">编辑</button><button class="el-btn text sm">重置密码</button></td></tr>
+            <tr><td>emp_001</td><td>李明</td><td><span class="el-tag info">ROLE_EMPLOYEE</span></td><td><span class="el-tag success">启用</span></td><td>2026-05-31 17:42</td><td>2025-04-01</td><td><button class="el-btn text sm">编辑</button><button class="el-btn text sm">重置密码</button></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+      <div id="perm-matrix" style="display:none">
+        <div class="table-wrap">
+          <table class="el-table"><thead><tr><th>功能模块</th><th style="color:#409EFF">管理员</th><th style="color:#67C23A">HR 专员</th><th style="color:#909399">普通员工</th></tr></thead>
+          <tbody>
+            <tr><td>账号与角色管理</td><td><span class="el-tag primary">全部权限</span></td><td><span class="el-tag danger">无权限</span></td><td><span class="el-tag danger">无权限</span></td></tr>
+            <tr><td>部门管理</td><td><span class="el-tag primary">全部权限</span></td><td><span class="el-tag success">全部权限</span></td><td><span class="el-tag danger">无权限</span></td></tr>
+            <tr><td>员工信息管理</td><td><span class="el-tag primary">全部权限</span></td><td><span class="el-tag success">全部权限</span></td><td><span class="el-tag warning">仅查看本人</span></td></tr>
+            <tr><td>考勤管理</td><td><span class="el-tag primary">全部权限</span></td><td><span class="el-tag warning">审核与统计</span></td><td><span class="el-tag warning">仅查看本人</span></td></tr>
+            <tr><td>薪酬管理</td><td><span class="el-tag primary">全部权限</span></td><td><span class="el-tag warning">计算与发放</span></td><td><span class="el-tag warning">仅查看本人</span></td></tr>
+            <tr><td>数据报表</td><td><span class="el-tag primary">全部权限</span></td><td><span class="el-tag success">生成与导出</span></td><td><span class="el-tag danger">无权限</span></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEPARTMENT MANAGEMENT (图5-4) -->
+    <div class="page" id="page-dept">
+      <div class="grid-2">
+        <div class="el-card" style="margin-bottom:0">
+          <div class="el-card-header">
+            <span class="el-card-header-title">组织架构</span>
+            <button class="el-btn primary sm" onclick="openDialog('dept-dialog')">+ 新增部门</button>
+          </div>
+          <div class="el-card-body" id="dept-tree" style="min-height:400px"></div>
+        </div>
+        <div class="el-card" style="margin-bottom:0" id="dept-detail-card">
+          <div class="el-card-header"><span class="el-card-header-title" id="dept-detail-title">部门详情</span></div>
+          <div class="el-card-body" id="dept-detail-body">
+            <div style="text-align:center;padding:60px 0;color:var(--text-placeholder)">
+              <div style="font-size:40px;margin-bottom:12px">&#127970;</div>
+              <div>点击左侧部门节点查看详情</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EMPLOYEE MANAGEMENT (图5-5) -->
+    <div class="page" id="page-emp">
+      <div class="el-card" style="margin-bottom:0">
+        <div class="el-card-header">
+          <span class="el-card-header-title">员工信息管理</span>
+          <div class="flex-center gap-8">
+            <button class="el-btn primary sm" onclick="openDialog('emp-dialog')">+ 新增员工</button>
+            <button class="el-btn default sm">&#8593; 导入 Excel</button>
+            <button class="el-btn default sm">&#8595; 导出 Excel</button>
+          </div>
+        </div>
+        <div class="el-card-body">
+          <div class="search-bar">
+            <input class="el-input" placeholder="姓名 / 工号..." style="width:180px" oninput="empSearch(this.value)" id="emp-search-input">
+            <select class="el-select" style="width:150px" onchange="empDeptFilter(this.value)">
+              <option value="">全部部门</option>
+              <option>研发中心</option><option>市场部</option><option>财务部</option>
+              <option>人力资源部</option><option>产品部</option><option>运营部</option>
+            </select>
+            <select class="el-select" style="width:120px" onchange="empStatusFilter(this.value)">
+              <option value="">全部状态</option><option>在职</option><option>试用期</option><option>离职</option>
+            </select>
+            <button class="el-btn primary sm" onclick="empSearch(document.getElementById('emp-search-input').value)">&#128269; 查询</button>
+            <button class="el-btn default sm" onclick="empReset()">重置</button>
+            <span style="margin-left:auto;font-size:13px;color:var(--text-secondary)" id="emp-total-info"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="el-table">
+              <thead><tr><th>工号</th><th>姓名</th><th>性别</th><th>部门</th><th>岗位</th><th>入职日期</th><th>合同到期</th><th>在职状态</th><th>操作</th></tr></thead>
+              <tbody id="emp-tbody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="emp-pag"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ATTENDANCE MANAGEMENT (图5-6) -->
+    <div class="page" id="page-att">
+      <div class="el-tabs">
+        <div class="el-tab active" onclick="switchTab(this,'att-daily')">打卡记录</div>
+        <div class="el-tab" onclick="switchTab(this,'att-monthly')">月度统计</div>
+        <div class="el-tab" onclick="switchTab(this,'att-approval')">异常审批 <span class="el-tag danger" style="margin-left:4px;height:20px;line-height:20px">3</span></div>
+      </div>
+      <div id="att-daily">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">
+          <div class="stat-card" style="padding:14px"><div class="stat-icon blue" style="width:44px;height:44px;font-size:18px">&#128101;</div><div><div class="stat-label" style="font-size:12px">应出勤</div><div class="stat-value" style="font-size:22px">328</div></div></div>
+          <div class="stat-card" style="padding:14px"><div class="stat-icon green" style="width:44px;height:44px;font-size:18px">&#10003;</div><div><div class="stat-label" style="font-size:12px">实际出勤</div><div class="stat-value" style="font-size:22px;color:var(--success)">309</div></div></div>
+          <div class="stat-card" style="padding:14px"><div class="stat-icon orange" style="width:44px;height:44px;font-size:18px">&#128336;</div><div><div class="stat-label" style="font-size:12px">迟到/早退</div><div class="stat-value" style="font-size:22px;color:var(--warning)">8 / 3</div></div></div>
+          <div class="stat-card" style="padding:14px"><div class="stat-icon red" style="width:44px;height:44px;font-size:18px">&#10060;</div><div><div class="stat-label" style="font-size:12px">缺勤</div><div class="stat-value" style="font-size:22px;color:var(--danger)">11</div></div></div>
+        </div>
+        <div class="el-card" style="margin-bottom:0">
+          <div class="el-card-header">
+            <span class="el-card-header-title">今日打卡记录</span>
+            <div class="flex-center gap-8">
+              <input type="date" class="el-input" value="2026-06-01" style="width:150px">
+              <select class="el-select" style="width:140px"><option>全部部门</option><option>研发中心</option><option>市场部</option></select>
+              <select class="el-select" style="width:110px"><option>全部状态</option><option>正常</option><option>迟到</option><option>早退</option><option>缺勤</option></select>
+            </div>
+          </div>
+          <div class="el-card-body" style="padding:0">
+            <table class="el-table"><thead><tr><th>工号</th><th>姓名</th><th>部门</th><th>签到时间</th><th>签退时间</th><th>考勤状态</th><th>扣款金额</th></tr></thead>
+            <tbody>
+              <tr><td>EMP001</td><td><span style="font-weight:500">李明</span></td><td>研发中心</td><td>08:52</td><td>18:10</td><td><span class="el-tag success">正常</span></td><td>¥ 0.00</td></tr>
+              <tr><td>EMP002</td><td><span style="font-weight:500">张明远</span></td><td>市场部</td><td style="color:var(--warning);font-weight:600">09:35 &#9660;</td><td>18:05</td><td><span class="el-tag warning">迟到</span></td><td style="color:var(--warning)">-¥30.00</td></tr>
+              <tr><td>EMP003</td><td><span style="font-weight:500">刘芳</span></td><td>财务部</td><td>08:45</td><td style="color:var(--warning);font-weight:600">17:30 &#9660;</td><td><span class="el-tag warning">早退</span></td><td style="color:var(--warning)">-¥30.00</td></tr>
+              <tr><td>EMP004</td><td><span style="font-weight:500">陈伟</span></td><td>研发中心</td><td>08:58</td><td>18:00</td><td><span class="el-tag success">正常</span></td><td>¥ 0.00</td></tr>
+              <tr><td>EMP005</td><td><span style="font-weight:500">李晓彤</span></td><td>人力资源部</td><td style="color:var(--danger)">—</td><td style="color:var(--danger)">—</td><td><span class="el-tag danger">缺勤</span></td><td style="color:var(--danger)">-¥272.73</td></tr>
+              <tr><td>EMP006</td><td><span style="font-weight:500">王建国</span></td><td>产品部</td><td>08:50</td><td>18:20</td><td><span class="el-tag success">正常</span></td><td>¥ 0.00</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </div>
+      <div id="att-monthly" style="display:none">
+        <div class="search-bar">
+          <select class="el-select" style="width:150px"><option>2026-05</option><option>2026-04</option><option>2026-03</option></select>
+          <input class="el-input" placeholder="员工姓名/工号..." style="width:180px">
+          <button class="el-btn primary sm">查询</button>
+          <button class="el-btn default sm">&#8595; 导出 Excel</button>
+        </div>
+        <div class="table-wrap">
+          <table class="el-table"><thead><tr><th>工号</th><th>姓名</th><th>部门</th><th>应勤天数</th><th>实勤天数</th><th>迟到次数</th><th>早退次数</th><th>缺勤天数</th><th>出勤率</th><th>扣款合计</th></tr></thead>
+          <tbody>
+            <tr><td>EMP001</td><td>李明</td><td>研发中心</td><td>22</td><td>22</td><td>0</td><td>0</td><td>0</td><td><span class="el-tag success">100%</span></td><td>¥0</td></tr>
+            <tr><td>EMP002</td><td>张明远</td><td>市场部</td><td>22</td><td>22</td><td>2</td><td>0</td><td>0</td><td><span class="el-tag success">100%</span></td><td style="color:var(--warning)">¥60.00</td></tr>
+            <tr><td>EMP003</td><td>刘芳</td><td>财务部</td><td>22</td><td>21</td><td>0</td><td>1</td><td>1</td><td><span class="el-tag warning">95.5%</span></td><td style="color:var(--danger)">¥325.50</td></tr>
+            <tr><td>EMP004</td><td>陈伟</td><td>研发中心</td><td>22</td><td>22</td><td>0</td><td>0</td><td>0</td><td><span class="el-tag success">100%</span></td><td>¥0</td></tr>
+            <tr><td>EMP005</td><td>李晓彤</td><td>人力资源部</td><td>22</td><td>20</td><td>2</td><td>1</td><td>1</td><td><span class="el-tag warning">90.9%</span></td><td style="color:var(--danger)">¥483.64</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+      <div id="att-approval" style="display:none">
+        <div class="el-card" style="margin-bottom:0">
+          <div class="el-card-header"><span class="el-card-header-title">异常考勤审批队列</span><span class="el-tag danger">3 条待处理</span></div>
+          <div class="el-card-body">
+            <div id="att-apr-list">
+              <div class="flex-center gap-12" style="padding:12px 0;border-bottom:1px solid var(--border-light)" id="apr0">
+                <div style="width:40px;height:40px;border-radius:50%;background:#FDF6EC;color:var(--warning);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:15px">张</div>
+                <div style="flex:1"><div class="flex-center gap-8"><span style="font-weight:600">张明远</span><span class="el-tag warning">迟到申诉</span></div><div style="font-size:12px;color:var(--text-secondary);margin-top:4px">2026-06-01 · 09:35 打卡，超过上班时间 09:00 · 申请理由：地铁故障延误</div></div>
+                <div class="flex-center gap-8"><button class="el-btn success sm" onclick="attApprove('apr0')">&#10003; 通过</button><button class="el-btn danger sm" onclick="attReject('apr0')">&#10007; 驳回</button></div>
+              </div>
+              <div class="flex-center gap-12" style="padding:12px 0;border-bottom:1px solid var(--border-light)" id="apr1">
+                <div style="width:40px;height:40px;border-radius:50%;background:#ECF5FF;color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:15px">李</div>
+                <div style="flex:1"><div class="flex-center gap-8"><span style="font-weight:600">李晓彤</span><span class="el-tag danger">缺勤申请</span></div><div style="font-size:12px;color:var(--text-secondary);margin-top:4px">2026-06-03 · 全天缺勤 · 申请理由：发烧 39°C，已提交医院病假证明</div></div>
+                <div class="flex-center gap-8"><button class="el-btn success sm" onclick="attApprove('apr1')">&#10003; 通过</button><button class="el-btn danger sm" onclick="attReject('apr1')">&#10007; 驳回</button></div>
+              </div>
+              <div class="flex-center gap-12" style="padding:12px 0" id="apr2">
+                <div style="width:40px;height:40px;border-radius:50%;background:#F0F9EB;color:var(--success);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:15px">刘</div>
+                <div style="flex:1"><div class="flex-center gap-8"><span style="font-weight:600">刘芳</span><span class="el-tag warning">早退申诉</span></div><div style="font-size:12px;color:var(--text-secondary);margin-top:4px">2026-06-01 · 17:30 签退，早于 18:00 下班时间 · 申请理由：接送小孩就医</div></div>
+                <div class="flex-center gap-8"><button class="el-btn success sm" onclick="attApprove('apr2')">&#10003; 通过</button><button class="el-btn danger sm" onclick="attReject('apr2')">&#10007; 驳回</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SALARY MANAGEMENT (图5-8) -->
+    <div class="page" id="page-sal">
+      <div class="el-tabs">
+        <div class="el-tab active" onclick="switchTab(this,'sal-list')">薪酬记录</div>
+        <div class="el-tab" onclick="switchTab(this,'sal-template')">薪酬模板</div>
+        <div class="el-tab" onclick="switchTab(this,'sal-calculate')">批量计算</div>
+        <div class="el-tab" onclick="switchTab(this,'sal-slip')">工资条详情</div>
+      </div>
+      <div id="sal-list">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px">
+          <div class="stat-card" style="padding:16px"><div class="stat-icon blue" style="width:46px;height:46px;font-size:20px">&#128176;</div><div><div class="stat-label" style="font-size:12px">薪酬总额</div><div class="stat-value" style="font-size:22px">¥2,180,450</div></div></div>
+          <div class="stat-card" style="padding:16px"><div class="stat-icon green" style="width:46px;height:46px;font-size:20px">&#128101;</div><div><div class="stat-label" style="font-size:12px">人均薪酬</div><div class="stat-value" style="font-size:22px">¥6,648</div></div></div>
+          <div class="stat-card" style="padding:16px"><div class="stat-icon red" style="width:46px;height:46px;font-size:20px">&#128203;</div><div><div class="stat-label" style="font-size:12px">扣款总计</div><div class="stat-value" style="font-size:22px;color:var(--danger)">¥12,340</div></div></div>
+        </div>
+        <div class="el-card" style="margin-bottom:0">
+          <div class="el-card-header">
+            <span class="el-card-header-title">薪酬发放记录</span>
+            <div class="flex-center gap-8">
+              <select class="el-select" style="width:130px"><option>2026-05</option><option>2026-04</option><option>2026-03</option></select>
+              <select class="el-select" style="width:130px"><option>全部部门</option><option>研发中心</option><option>市场部</option></select>
+              <button class="el-btn default sm">&#8595; 导出 Excel</button>
+            </div>
+          </div>
+          <div class="el-card-body" style="padding:0">
+            <table class="el-table"><thead><tr><th>工号</th><th>姓名</th><th>部门</th><th>基本工资</th><th>绩效奖金</th><th>扣款合计</th><th>实发工资</th><th>发放状态</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>EMP001</td><td>李明</td><td>研发中心</td><td>¥8,000.00</td><td style="color:var(--success)">+¥960.00</td><td>¥0.00</td><td style="font-weight:700;color:var(--success)">¥8,960.00</td><td><span class="el-tag success">已发放</span></td><td><button class="el-btn text sm" onclick="showSalSlip()">工资条</button></td></tr>
+              <tr><td>EMP002</td><td>张明远</td><td>市场部</td><td>¥6,000.00</td><td style="color:var(--success)">+¥720.00</td><td style="color:var(--danger)">-¥60.00</td><td style="font-weight:700;color:var(--success)">¥6,660.00</td><td><span class="el-tag success">已发放</span></td><td><button class="el-btn text sm">工资条</button></td></tr>
+              <tr><td>EMP003</td><td>刘芳</td><td>财务部</td><td>¥6,500.00</td><td style="color:var(--success)">+¥780.00</td><td style="color:var(--danger)">-¥325.50</td><td style="font-weight:700;color:var(--success)">¥6,954.50</td><td><span class="el-tag warning">待发放</span></td><td><button class="el-btn text sm">工资条</button></td></tr>
+              <tr><td>EMP004</td><td>陈伟</td><td>研发中心</td><td>¥9,500.00</td><td style="color:var(--success)">+¥1,425.00</td><td>¥0.00</td><td style="font-weight:700;color:var(--success)">¥10,925.00</td><td><span class="el-tag success">已发放</span></td><td><button class="el-btn text sm">工资条</button></td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </div>
+      <div id="sal-template" style="display:none">
+        <div class="search-bar"><button class="el-btn primary sm">+ 新增模板</button></div>
+        <div class="table-wrap">
+          <table class="el-table"><thead><tr><th>模板名称</th><th>基本工资范围</th><th>绩效奖金比例</th><th>示例奖金</th><th>适用人数</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td><span style="font-weight:600">管理层</span></td><td>¥15,000 ~ 25,000</td><td>20%</td><td>¥3,000 ~ 5,000</td><td>30 人</td><td><button class="el-btn text sm">编辑</button><button class="el-btn text sm danger-t">删除</button></td></tr>
+            <tr><td><span style="font-weight:600">高级工程师</span></td><td>¥10,000 ~ 15,000</td><td>15%</td><td>¥1,500 ~ 2,250</td><td>52 人</td><td><button class="el-btn text sm">编辑</button><button class="el-btn text sm danger-t">删除</button></td></tr>
+            <tr><td><span style="font-weight:600">中级工程师</span></td><td>¥7,000 ~ 10,000</td><td>12%</td><td>¥840 ~ 1,200</td><td>86 人</td><td><button class="el-btn text sm">编辑</button><button class="el-btn text sm danger-t">删除</button></td></tr>
+            <tr><td><span style="font-weight:600">初级 / 应届</span></td><td>¥4,500 ~ 7,000</td><td>10%</td><td>¥450 ~ 700</td><td>160 人</td><td><button class="el-btn text sm">编辑</button><button class="el-btn text sm danger-t">删除</button></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+      <div id="sal-calculate" style="display:none">
+        <div class="grid-2">
+          <div class="el-card">
+            <div class="el-card-header"><span class="el-card-header-title">月度薪酬自动计算</span></div>
+            <div class="el-card-body">
+              <div class="el-form-item"><label class="el-form-label">计算月份</label><input type="month" class="el-input" value="2026-05"></div>
+              <div class="el-form-item"><label class="el-form-label">计算范围</label><select class="el-select"><option>全部在职员工（328 人）</option><option>指定部门</option><option>指定员工</option></select></div>
+              <div class="el-alert warning"><span>&#9888;</span><div>计算在数据库事务中执行，任意异常自动回滚。重算将记录至审计日志并归档旧版本。</div></div>
+              <button class="el-btn primary" style="width:100%;justify-content:center" onclick="runSalCalc()">&#128202; 开始计算</button>
+              <div id="sal-calc-log" style="margin-top:14px"></div>
+            </div>
+          </div>
+          <div class="el-card">
+            <div class="el-card-header"><span class="el-card-header-title">计算逻辑说明</span></div>
+            <div class="el-card-body">
+              <div class="timeline">
+                <div class="timeline-item"><div class="timeline-dot" style="background:var(--primary)">1</div><div class="timeline-content"><div class="timeline-title">获取薪酬模板</div><div class="timeline-desc">从员工绑定的薪酬模板读取基本工资和绩效奖金比例</div></div></div>
+                <div class="timeline-item"><div class="timeline-dot" style="background:var(--primary)">2</div><div class="timeline-content"><div class="timeline-title">调用考勤统计接口</div><div class="timeline-desc">获取当月出勤天数、迟到次数、早退次数、缺勤天数</div></div></div>
+                <div class="timeline-item"><div class="timeline-dot" style="background:var(--warning)">3</div><div class="timeline-content"><div class="timeline-title">计算扣款金额</div><div class="timeline-desc">迟到/早退每次扣¥30；缺勤按日工资（基本工资÷22天）扣除</div></div></div>
+                <div class="timeline-item"><div class="timeline-dot" style="background:var(--success)">4</div><div class="timeline-content"><div class="timeline-title">计算实发工资</div><div class="timeline-desc">实发 = 基本工资 + 绩效奖金 − 扣款，精度保留2位（HALF_UP）</div></div></div>
+                <div class="timeline-item" style="padding-bottom:0"><div class="timeline-dot" style="background:#9B59B6">5</div><div class="timeline-content"><div class="timeline-title">版本化存储</div><div class="timeline-desc">旧版本归档至 audit_log 表，记录修改人、时间、变化金额</div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="sal-slip" style="display:none">
+        <div style="max-width:500px;margin:0 auto">
+          <div class="el-card">
+            <div class="el-card-body">
+              <div style="text-align:center;padding-bottom:16px;border-bottom:1px solid var(--border-light);margin-bottom:16px">
+                <div style="font-size:18px;font-weight:700">沈阳科技有限公司</div>
+                <div style="font-size:15px;color:var(--text-secondary);margin-top:4px">2026 年 5 月 员工工资条</div>
+                <div style="font-size:12px;color:var(--text-placeholder);margin-top:4px">发薪日期：2026-06-05</div>
+              </div>
+              <div class="grid-2" style="gap:8px;margin-bottom:16px">
+                <div><div style="font-size:12px;color:var(--text-secondary)">员工姓名</div><div style="font-size:14px;font-weight:600;margin-top:2px">李明</div></div>
+                <div><div style="font-size:12px;color:var(--text-secondary)">员工工号</div><div style="font-size:14px;font-weight:600;margin-top:2px">EMP001</div></div>
+                <div><div style="font-size:12px;color:var(--text-secondary)">所属部门</div><div style="font-size:14px;margin-top:2px">研发中心</div></div>
+                <div><div style="font-size:12px;color:var(--text-secondary)">岗位名称</div><div style="font-size:14px;margin-top:2px">高级工程师</div></div>
+              </div>
+              <div class="divider" style="margin:12px 0"></div>
+              <div class="salary-item"><span class="salary-label">基本工资</span><span>¥8,000.00</span></div>
+              <div class="salary-item"><span class="salary-label">绩效奖金（12%）</span><span style="color:var(--success)">+¥960.00</span></div>
+              <div class="salary-item" style="color:var(--success);font-weight:600"><span class="salary-label">应发合计</span><span>¥8,960.00</span></div>
+              <div class="salary-item"><span class="salary-label">迟到扣款（0次×¥30）</span><span>-¥0.00</span></div>
+              <div class="salary-item"><span class="salary-label">早退扣款（0次×¥30）</span><span>-¥0.00</span></div>
+              <div class="salary-item"><span class="salary-label">缺勤扣款（0天）</span><span>-¥0.00</span></div>
+              <div class="salary-item"><span class="salary-label" style="color:var(--danger)">扣款合计</span><span style="color:var(--danger)">-¥0.00</span></div>
+              <div class="divider" style="margin:8px 0"></div>
+              <div class="salary-item"><span>实发工资</span><span style="font-size:20px;color:var(--success)">¥8,960.00</span></div>
+              <div style="text-align:center;margin-top:16px"><span class="el-tag success" style="padding:6px 20px;font-size:13px">&#10003; 已发放</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORT MODULE (图5-9) -->
+    <div class="page" id="page-rpt">
+      <div class="search-bar">
+        <select class="el-select" style="width:140px"><option>近6个月</option><option>近12个月</option><option>本年度</option></select>
+        <select class="el-select" style="width:140px"><option>全部部门</option><option>研发中心</option><option>市场部</option></select>
+        <button class="el-btn primary sm">&#128269; 查询</button>
+        <button class="el-btn default sm">&#8595; 导出全部报表</button>
+        <button class="el-btn default sm">&#8635; 刷新缓存</button>
+      </div>
+      <div class="grid-2">
+        <div class="report-card">
+          <div class="report-title">员工结构报表（饼图）<button class="el-btn default sm" style="font-size:11px">导出</button></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:var(--text-secondary)">
+            <span><span style="display:inline-block;width:10px;height:10px;background:#409EFF;border-radius:2px;margin-right:4px"></span>研发中心 68</span>
+            <span><span style="display:inline-block;width:10px;height:10px;background:#67C23A;border-radius:2px;margin-right:4px"></span>市场部 45</span>
+            <span><span style="display:inline-block;width:10px;height:10px;background:#E6A23C;border-radius:2px;margin-right:4px"></span>财务部 32</span>
+            <span><span style="display:inline-block;width:10px;height:10px;background:#F56C6C;border-radius:2px;margin-right:4px"></span>其他 183</span>
+          </div>
+          <div style="position:relative;height:220px"><canvas id="rpt-dept" role="img" aria-label="部门员工分布饼图">研发68,市场45,财务32,其他183</canvas></div>
+        </div>
+        <div class="report-card">
+          <div class="report-title">薪酬分布报表（柱状图）<button class="el-btn default sm" style="font-size:11px">导出</button></div>
+          <div style="display:flex;gap:10px;margin-bottom:8px;font-size:12px;color:var(--text-secondary)">
+            <span><span style="display:inline-block;width:10px;height:10px;background:#409EFF;border-radius:2px;margin-right:4px"></span>员工人数</span>
+          </div>
+          <div style="position:relative;height:220px"><canvas id="rpt-sal" role="img" aria-label="薪酬区间分布柱状图">5千以下28,5-8千112,8-12千138,12千以上50</canvas></div>
+        </div>
+      </div>
+      <div class="report-card" style="margin-top:16px">
+        <div class="report-title">月度考勤率趋势报表（折线图）<button class="el-btn default sm" style="font-size:11px">导出</button></div>
+        <div style="display:flex;gap:12px;margin-bottom:8px;font-size:12px;color:var(--text-secondary)">
+          <span><span style="display:inline-block;width:12px;height:3px;background:#409EFF;border-radius:2px;margin-right:4px"></span>实际出勤率</span>
+          <span><span style="display:inline-block;width:12px;height:3px;background:#67C23A;border-radius:2px;margin-right:4px;border-top:1px dashed #67C23A"></span>目标 95%</span>
+        </div>
+        <div style="position:relative;height:220px"><canvas id="rpt-att" role="img" aria-label="月度出勤率趋势折线图">1月92,2月89,3月94,4月91,5月95,6月94</canvas></div>
+      </div>
+    </div>
+
+    <!-- SALARY CALCULATOR -->
+    <div class="page" id="page-calc">
+      <div class="grid-2">
+        <div class="el-card">
+          <div class="el-card-header"><span class="el-card-header-title">&#129518; 薪酬计算器</span><span style="font-size:12px;color:var(--text-secondary)">对应论文代码 5-6 计算逻辑</span></div>
+          <div class="el-card-body">
+            <div class="calc-row"><label>基本工资</label><input type="range" min="3000" max="30000" step="500" value="8000" id="c-base" oninput="updateCalc()"><span class="calc-val" id="cv-base">¥8,000</span></div>
+            <div class="calc-row"><label>绩效比例</label><input type="range" min="0" max="30" step="1" value="12" id="c-bonus" oninput="updateCalc()"><span class="calc-val" id="cv-bonus">12%</span></div>
+            <div class="calc-row"><label>迟到次数</label><input type="range" min="0" max="10" step="1" value="0" id="c-late" oninput="updateCalc()"><span class="calc-val" id="cv-late">0 次</span></div>
+            <div class="calc-row"><label>早退次数</label><input type="range" min="0" max="10" step="1" value="0" id="c-early" oninput="updateCalc()"><span class="calc-val" id="cv-early">0 次</span></div>
+            <div class="calc-row"><label>缺勤天数</label><input type="range" min="0" max="10" step="1" value="0" id="c-absent" oninput="updateCalc()"><span class="calc-val" id="cv-absent">0 天</span></div>
+            <div class="calc-row"><label>月工作日</label><input type="range" min="18" max="23" step="1" value="22" id="c-days" oninput="updateCalc()"><span class="calc-val" id="cv-days">22 天</span></div>
+          </div>
+        </div>
+        <div class="el-card">
+          <div class="el-card-header"><span class="el-card-header-title">计算结果</span></div>
+          <div class="el-card-body">
+            <div class="salary-item"><span class="salary-label">基本工资</span><span id="cr-base">¥8,000.00</span></div>
+            <div class="salary-item"><span class="salary-label">绩效奖金</span><span style="color:var(--success)" id="cr-bonus">+¥960.00</span></div>
+            <div class="salary-item" style="color:var(--success);font-weight:600"><span class="salary-label">应发合计</span><span id="cr-gross">¥8,960.00</span></div>
+            <div class="salary-item"><span class="salary-label">迟到扣款</span><span style="color:var(--danger)" id="cr-late">-¥0.00</span></div>
+            <div class="salary-item"><span class="salary-label">早退扣款</span><span style="color:var(--danger)" id="cr-early">-¥0.00</span></div>
+            <div class="salary-item"><span class="salary-label">缺勤扣款</span><span style="color:var(--danger)" id="cr-absent">-¥0.00</span></div>
+            <div class="salary-item"><span class="salary-label">日工资单价</span><span style="color:var(--text-secondary)" id="cr-daily">¥363.64 / 天</span></div>
+            <div class="divider" style="margin:8px 0"></div>
+            <div class="salary-item"><span>实发工资</span><span style="font-size:22px;color:var(--success);font-weight:700" id="cr-net">¥8,960.00</span></div>
+            <div style="margin-top:12px">
+              <div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">实发占应发比例</div>
+              <div class="progress-bar" style="height:8px"><div class="progress-fill" style="background:var(--success)" id="cr-prog"></div></div>
+              <div style="text-align:right;font-size:11px;color:var(--text-placeholder);margin-top:3px" id="cr-prog-label">100%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== DIALOGS ===== -->
+<div class="dialog-overlay" id="role-dialog" style="display:none" onclick="if(event.target===this)closeDialog('role-dialog')">
+  <div class="dialog-box">
+    <div class="dialog-header"><span class="dialog-title">新增角色</span><span class="dialog-close" onclick="closeDialog('role-dialog')">&#10005;</span></div>
+    <div class="dialog-body">
+      <div class="el-form-item"><label class="el-form-label">角色名称 <span style="color:var(--danger)">*</span></label><input class="el-input" placeholder="如：运营主管"></div>
+      <div class="el-form-item"><label class="el-form-label">角色编码 <span style="color:var(--danger)">*</span></label><input class="el-input" placeholder="如：ROLE_OPS_MANAGER"></div>
+      <div class="el-form-item"><label class="el-form-label">备注说明</label><textarea class="el-input" rows="3" style="resize:vertical" placeholder="角色职责描述..."></textarea></div>
+    </div>
+    <div class="dialog-footer"><button class="el-btn default" onclick="closeDialog('role-dialog')">取 消</button><button class="el-btn primary">确 定</button></div>
+  </div>
+</div>
+
+<div class="dialog-overlay" id="dept-dialog" style="display:none" onclick="if(event.target===this)closeDialog('dept-dialog')">
+  <div class="dialog-box">
+    <div class="dialog-header"><span class="dialog-title">新增部门</span><span class="dialog-close" onclick="closeDialog('dept-dialog')">&#10005;</span></div>
+    <div class="dialog-body">
+      <div class="form-row">
+        <div class="el-form-item"><label class="el-form-label">部门名称 <span style="color:var(--danger)">*</span></label><input class="el-input" placeholder="输入部门名称"></div>
+        <div class="el-form-item"><label class="el-form-label">上级部门</label><select class="el-select"><option>沈阳科技有限公司（顶级）</option><option>研发中心</option><option>市场部</option><option>财务部</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="el-form-item"><label class="el-form-label">部门负责人</label><input class="el-input" placeholder="负责人姓名"></div>
+        <div class="el-form-item"><label class="el-form-label">显示排序</label><input class="el-input" type="number" value="1"></div>
+      </div>
+    </div>
+    <div class="dialog-footer"><button class="el-btn default" onclick="closeDialog('dept-dialog')">取 消</button><button class="el-btn primary">确 定</button></div>
+  </div>
+</div>
+
+<div class="dialog-overlay" id="emp-dialog" style="display:none" onclick="if(event.target===this)closeDialog('emp-dialog')">
+  <div class="dialog-box" style="width:560px">
+    <div class="dialog-header"><span class="dialog-title">新增员工</span><span class="dialog-close" onclick="closeDialog('emp-dialog')">&#10005;</span></div>
+    <div class="dialog-body">
+      <div class="form-row">
+        <div class="el-form-item"><label class="el-form-label">姓名 <span style="color:var(--danger)">*</span></label><input class="el-input" id="new-emp-name" placeholder="员工姓名"></div>
+        <div class="el-form-item"><label class="el-form-label">性别</label><select class="el-select"><option>男</option><option>女</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="el-form-item"><label class="el-form-label">所属部门 <span style="color:var(--danger)">*</span></label><select class="el-select" id="new-emp-dept"><option>研发中心</option><option>市场部</option><option>财务部</option><option>人力资源部</option><option>产品部</option></select></div>
+        <div class="el-form-item"><label class="el-form-label">岗位名称 <span style="color:var(--danger)">*</span></label><input class="el-input" id="new-emp-pos" placeholder="岗位名称"></div>
+      </div>
+      <div class="form-row">
+        <div class="el-form-item"><label class="el-form-label">入职日期</label><input type="date" class="el-input" id="new-emp-date"></div>
+        <div class="el-form-item"><label class="el-form-label">合同到期日</label><input type="date" class="el-input"></div>
+      </div>
+      <div class="form-row">
+        <div class="el-form-item"><label class="el-form-label">薪酬模板</label><select class="el-select"><option>初级/应届</option><option>中级工程师</option><option>高级工程师</option><option>管理层</option></select></div>
+        <div class="el-form-item"><label class="el-form-label">手机号码</label><input class="el-input" placeholder="11位手机号码"></div>
+      </div>
+    </div>
+    <div class="dialog-footer"><button class="el-btn default" onclick="closeDialog('emp-dialog')">取 消</button><button class="el-btn primary" onclick="addEmployee()">确 定</button></div>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const captchaCodes = ['K7P2','M3X9','R8L4','B5N7','Q2W6','T4J8'];
+let currentCaptcha = 'K7P2';
+let currentUser = { name:'系统管理员', role:'ROLE_ADMIN', av:'管' };
+const charts = {};
+
+const employees = [
+  {no:'EMP001',name:'李明',gender:'男',dept:'研发中心',pos:'高级工程师',date:'2023-03-15',expire:'2026-03-14',status:'在职'},
+  {no:'EMP002',name:'张明远',gender:'男',dept:'市场部',pos:'市场经理',date:'2022-08-01',expire:'2025-07-31',status:'在职'},
+  {no:'EMP003',name:'刘芳',gender:'女',dept:'财务部',pos:'会计主管',date:'2021-06-20',expire:'2027-06-19',status:'在职'},
+  {no:'EMP004',name:'陈伟',gender:'男',dept:'研发中心',pos:'架构师',date:'2020-01-10',expire:'2026-01-09',status:'在职'},
+  {no:'EMP005',name:'李晓彤',gender:'女',dept:'人力资源部',pos:'HR专员',date:'2024-05-06',expire:'2027-05-05',status:'在职'},
+  {no:'EMP006',name:'王建国',gender:'男',dept:'产品部',pos:'产品经理',date:'2022-11-15',expire:'2025-11-14',status:'在职'},
+  {no:'EMP007',name:'赵丽娜',gender:'女',dept:'运营部',pos:'运营专员',date:'2023-09-01',expire:'2026-08-31',status:'在职'},
+  {no:'EMP008',name:'孙浩',gender:'男',dept:'研发中心',pos:'前端工程师',date:'2026-06-01',expire:'2027-05-31',status:'试用期'},
+  {no:'EMP009',name:'周静',gender:'女',dept:'客服部',pos:'客服主管',date:'2021-03-22',expire:'2027-03-21',status:'在职'},
+  {no:'EMP010',name:'吴勇',gender:'男',dept:'行政部',pos:'行政专员',date:'2023-07-12',expire:'2026-07-11',status:'在职'},
+  {no:'EMP011',name:'郑凯',gender:'男',dept:'研发中心',pos:'后端工程师',date:'2026-05-28',expire:'2027-05-27',status:'试用期'},
+  {no:'EMP012',name:'冯敏',gender:'女',dept:'财务部',pos:'财务分析师',date:'2022-04-05',expire:'2026-06-30',status:'在职'},
+];
+let filteredEmps = [...employees];
+let empPage = 1;
+const empPageSize = 8;
+
+const deptData = {
+  name:'沈阳科技有限公司', count:328, icon:'&#127970;', leader:'董事长',
+  children:[
+    {name:'研发中心', count:68, icon:'&#128187;', leader:'张工', children:[
+      {name:'前端组', count:22, icon:'&#128225;', leader:'李工'},
+      {name:'后端组', count:30, icon:'&#9881;', leader:'陈工'},
+      {name:'测试组', count:16, icon:'&#128202;', leader:'王工'},
+    ]},
+    {name:'市场部', count:45, icon:'&#128227;', leader:'赵总'},
+    {name:'财务部', count:32, icon:'&#128181;', leader:'刘总'},
+    {name:'人力资源部', count:28, icon:'&#128101;', leader:'张丽华'},
+    {name:'产品部', count:31, icon:'&#128196;', leader:'王建国'},
+    {name:'运营部', count:36, icon:'&#128200;', leader:'赵丽娜'},
+    {name:'行政部', count:24, icon:'&#127968;', leader:'吴勇'},
+    {name:'客服部', count:20, icon:'&#127911;', leader:'周静'},
+  ]
+};
+
+const notifications = [
+  {type:'danger', msg:'3 条异常考勤待审批', sub:'张明远、李晓彤、刘芳的申请等待处理'},
+  {type:'warning', msg:'王建国转岗申请待审核', sub:'研发中心 → 产品部，等待 HR 审核'},
+  {type:'warning', msg:'合同到期提醒', sub:'冯敏合同将于 2026-06-30 到期，请及时处理'},
+  {type:'success', msg:'5月薪酬计算完成', sub:'328人，总额 ¥2,180,450，事务提交成功'},
+  {type:'info', msg:'可疑登录尝试', sub:'IP 223.5.5.5 验证码错误失败，已记录日志'},
+];
+
+// ===== LOGIN =====
+function refreshCaptcha() {
+  currentCaptcha = captchaCodes[Math.floor(Math.random()*captchaCodes.length)];
+  document.getElementById('captcha-box').textContent = currentCaptcha;
+}
+
+function doLogin() {
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value;
+  const c = document.getElementById('captcha-input').value.trim().toUpperCase();
+  const errEl = document.getElementById('login-err');
+  if (c !== currentCaptcha) {
+    errEl.innerHTML = '<div class="el-alert danger"><span>&#10007;</span><div>验证码错误，请重新输入</div></div>';
+    errEl.style.display = 'block';
+    refreshCaptcha();
+    return;
+  }
+  if (!u || !p) {
+    errEl.innerHTML = '<div class="el-alert danger"><span>&#10007;</span><div>用户名和密码不能为空</div></div>';
+    errEl.style.display = 'block';
+    return;
+  }
+  if (u === 'admin') { currentUser = {name:'系统管理员', role:'ROLE_ADMIN', av:'管'}; }
+  else if (u === 'hr_zhang') { currentUser = {name:'张丽华', role:'ROLE_HR', av:'张'}; }
+  else { currentUser = {name:'员工用户', role:'ROLE_EMPLOYEE', av:'员'}; }
+  errEl.innerHTML = '<div class="el-alert success"><span>&#10003;</span><div>登录成功，JWT令牌已签发（有效期8小时）</div></div>';
+  errEl.style.display = 'block';
+  setTimeout(() => {
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('main-app').style.display = 'flex';
+    document.getElementById('user-av').textContent = currentUser.av;
+    document.getElementById('user-name-sb').textContent = currentUser.name;
+    document.getElementById('user-role-sb').textContent = currentUser.role;
+    document.getElementById('user-av-hd').textContent = currentUser.av;
+    document.getElementById('user-name-hd').textContent = currentUser.name;
+    initNotifications();
+    setTimeout(initDashCharts, 200);
+  }, 800);
+}
+
+function doLogout() {
+  document.getElementById('main-app').style.display = 'none';
+  document.getElementById('login-page').style.display = 'flex';
+  document.getElementById('login-err').style.display = 'none';
+  document.getElementById('captcha-input').value = '';
+  refreshCaptcha();
+}
+
+// ===== NAVIGATION =====
+function navTo(pageId, title) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + pageId).classList.add('active');
+  document.getElementById('nav-' + pageId).classList.add('active');
+  document.getElementById('breadcrumb').textContent = title;
+  document.getElementById('notif-panel').style.display = 'none';
+  if (pageId === 'rpt') setTimeout(initRptCharts, 150);
+  if (pageId === 'dept') renderDeptTree();
+  if (pageId === 'calc') updateCalc();
+}
+
+function switchTab(el, targetId) {
+  const bar = el.closest('.el-tabs');
+  bar.querySelectorAll('.el-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const pg = el.closest('.page') || document.body;
+  pg.querySelectorAll('[id]').forEach(d => {
+    if (!d.closest('.el-tabs') && d.id.match(/^(perm|att|sal)-/))
+      d.style.display = d.id === targetId ? 'block' : 'none';
+  });
+  document.getElementById(targetId).style.display = 'block';
+}
+
+// ===== DIALOGS =====
+function openDialog(id) { document.getElementById(id).style.display = 'flex'; }
+function closeDialog(id) { document.getElementById(id).style.display = 'none'; }
+
+// ===== APPROVALS =====
+function quickApprove(btn) {
+  const row = btn.closest('.flex-center');
+  row.style.opacity = '0.4'; row.style.pointerEvents = 'none';
+  btn.parentElement.innerHTML = '<span class="el-tag success">已通过</span>';
+}
+function quickReject(btn) {
+  const row = btn.closest('.flex-center');
+  row.style.opacity = '0.4'; row.style.pointerEvents = 'none';
+  btn.parentElement.innerHTML = '<span class="el-tag danger">已驳回</span>';
+}
+function attApprove(id) {
+  const el = document.getElementById(id);
+  el.style.opacity = '0.4'; el.style.pointerEvents = 'none';
+  el.querySelector('.flex-center:last-child').innerHTML = '<span class="el-tag success">已通过</span>';
+}
+function attReject(id) {
+  const el = document.getElementById(id);
+  el.style.opacity = '0.4'; el.style.pointerEvents = 'none';
+  el.querySelector('.flex-center:last-child').innerHTML = '<span class="el-tag danger">已驳回</span>';
+}
+
+// ===== NOTIFICATIONS =====
+function initNotifications() {
+  const list = document.getElementById('notif-list');
+  list.innerHTML = notifications.map(n => `
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border-light);display:flex;gap:10px;align-items:flex-start">
+      <span style="width:8px;height:8px;border-radius:50%;background:var(--${n.type});flex-shrink:0;margin-top:5px"></span>
+      <div><div style="font-size:13px;font-weight:500">${n.msg}</div><div style="font-size:12px;color:var(--text-secondary);margin-top:2px">${n.sub}</div></div>
+    </div>`).join('');
+  document.addEventListener('click', e => {
+    if (!document.getElementById('notif-panel').contains(e.target) && !e.target.closest('.header-icon-btn'))
+      document.getElementById('notif-panel').style.display = 'none';
+  }, {once:false});
+}
+
+// ===== EMPLOYEE TABLE =====
+function renderEmployees() {
+  const start = (empPage - 1) * empPageSize;
+  const tbody = document.getElementById('emp-tbody');
+  tbody.innerHTML = filteredEmps.slice(start, start + empPageSize).map(e => {
+    const exp = e.expire <= '2026-07-01' ? `<span style="color:var(--danger)">${e.expire} &#9888;</span>` : `<span style="color:var(--text-secondary)">${e.expire}</span>`;
+    const st = e.status === '在职' ? 'success' : e.status === '试用期' ? 'warning' : 'info';
+    return `<tr>
+      <td><code style="font-family:monospace;font-size:12px;color:var(--text-secondary)">${e.no}</code></td>
+      <td><span style="font-weight:600">${e.name}</span></td>
+      <td>${e.gender}</td>
+      <td>${e.dept}</td>
+      <td style="color:var(--text-secondary)">${e.pos}</td>
+      <td style="color:var(--text-secondary)">${e.date}</td>
+      <td>${exp}</td>
+      <td><span class="el-tag ${st}">${e.status}</span></td>
+      <td>
+        <button class="el-btn text sm">查看</button>
+        <button class="el-btn text sm">编辑</button>
+        <button class="el-btn text sm danger-t">离职</button>
+      </td>
+    </tr>`;
+  }).join('');
+  const total = Math.ceil(filteredEmps.length / empPageSize);
+  const pag = document.getElementById('emp-pag');
+  pag.innerHTML = `<span class="page-info">共 ${filteredEmps.length} 条记录</span>`;
+  for (let i = 1; i <= total; i++) {
+    pag.innerHTML += `<div class="page-btn ${i === empPage ? 'active' : ''}" onclick="empPage=${i};renderEmployees()">${i}</div>`;
+  }
+  document.getElementById('emp-total-info').textContent = `当前显示 ${filteredEmps.length} 条`;
+}
+
+function empSearch(q) {
+  filteredEmps = q ? employees.filter(e => e.name.includes(q) || e.no.includes(q)) : [...employees];
+  empPage = 1; renderEmployees();
+}
+function empDeptFilter(d) {
+  filteredEmps = d ? employees.filter(e => e.dept === d) : [...employees];
+  empPage = 1; renderEmployees();
+}
+function empStatusFilter(s) {
+  filteredEmps = s ? employees.filter(e => e.status === s) : [...employees];
+  empPage = 1; renderEmployees();
+}
+function empReset() {
+  filteredEmps = [...employees]; empPage = 1;
+  document.getElementById('emp-search-input').value = '';
+  renderEmployees();
+}
+function addEmployee() {
+  const name = document.getElementById('new-emp-name').value.trim();
+  if (!name) return;
+  const no = 'EMP' + String(employees.length + 1).padStart(3, '0');
+  employees.push({
+    no, name, gender:'男',
+    dept: document.getElementById('new-emp-dept').value,
+    pos: document.getElementById('new-emp-pos').value || '员工',
+    date: document.getElementById('new-emp-date').value || '2026-06-01',
+    expire: '2027-06-01', status:'试用期'
+  });
+  filteredEmps = [...employees];
+  empPage = Math.ceil(filteredEmps.length / empPageSize);
+  renderEmployees();
+  closeDialog('emp-dialog');
+}
+renderEmployees();
+
+// ===== DEPARTMENT TREE =====
+function renderDeptTree() {
+  const container = document.getElementById('dept-tree');
+  container.innerHTML = '';
+  function renderNode(node, level = 0) {
+    const div = document.createElement('div');
+    div.style.paddingLeft = (level * 18) + 'px';
+    div.innerHTML = `<div class="tree-node" onclick="showDeptDetail(${JSON.stringify(node).replace(/"/g,'&quot;')})">
+      <span class="node-icon">${node.icon}</span>
+      <span style="flex:1;font-weight:${level===0?'600':'400'}">${node.name}</span>
+      <span class="el-tag info" style="height:20px;line-height:18px;font-size:11px">${node.count}人</span>
+    </div>`;
+    container.appendChild(div);
+    if (node.children) node.children.forEach(c => renderNode(c, level + 1));
+  }
+  renderNode(deptData);
+}
+
+function showDeptDetail(dept) {
+  document.getElementById('dept-detail-title').textContent = dept.name + ' — 详情';
+  const emps = employees.filter(e => e.dept === dept.name).slice(0, 5);
+  document.getElementById('dept-detail-body').innerHTML = `
+    <div class="grid-2" style="gap:8px;margin-bottom:16px">
+      <div><div style="font-size:12px;color:var(--text-secondary)">在职人数</div><div style="font-size:18px;font-weight:700;color:var(--success);margin-top:3px">${dept.count} 人</div></div>
+      <div><div style="font-size:12px;color:var(--text-secondary)">负责人</div><div style="font-size:14px;font-weight:600;margin-top:3px">${dept.leader||'—'}</div></div>
+      <div><div style="font-size:12px;color:var(--text-secondary)">子部门</div><div style="font-size:14px;margin-top:3px">${dept.children ? dept.children.length : 0} 个</div></div>
+      <div><div style="font-size:12px;color:var(--text-secondary)">状态</div><div style="margin-top:3px"><span class="el-tag success">正常</span></div></div>
+    </div>
+    <div style="height:1px;background:var(--border-light);margin-bottom:12px"></div>
+    <div style="font-size:13px;font-weight:500;margin-bottom:8px;color:var(--text-regular)">部门员工（前5条）</div>
+    ${emps.length ? emps.map(e => `<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border-light)">
+      <div style="width:28px;height:28px;border-radius:50%;background:var(--primary-light);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">${e.name[0]}</div>
+      <div style="flex:1"><span style="font-weight:500">${e.name}</span><span style="color:var(--text-secondary);margin-left:8px;font-size:12px">${e.pos}</span></div>
+      <span class="el-tag ${e.status==='在职'?'success':'warning'}">${e.status}</span>
+    </div>`).join('') : '<div style="color:var(--text-placeholder);font-size:13px">暂无员工</div>'}
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button class="el-btn primary sm">编辑部门</button>
+      <button class="el-btn default sm">添加子部门</button>
+      <button class="el-btn danger sm" style="margin-left:auto">删除部门</button>
+    </div>`;
+}
+
+// ===== SALARY CALCULATOR =====
+function updateCalc() {
+  const base = parseInt(document.getElementById('c-base').value);
+  const bonusR = parseInt(document.getElementById('c-bonus').value) / 100;
+  const late = parseInt(document.getElementById('c-late').value);
+  const early = parseInt(document.getElementById('c-early').value);
+  const absent = parseInt(document.getElementById('c-absent').value);
+  const days = parseInt(document.getElementById('c-days').value);
+  document.getElementById('cv-base').textContent = '¥' + base.toLocaleString();
+  document.getElementById('cv-bonus').textContent = Math.round(bonusR*100) + '%';
+  document.getElementById('cv-late').textContent = late + ' 次';
+  document.getElementById('cv-early').textContent = early + ' 次';
+  document.getElementById('cv-absent').textContent = absent + ' 天';
+  document.getElementById('cv-days').textContent = days + ' 天';
+  const bonus = Math.round(base * bonusR * 100) / 100;
+  const gross = base + bonus;
+  const daily = Math.round(base / days * 100) / 100;
+  const lateDed = (late + early) * 30;
+  const absDed = Math.round(daily * absent * 100) / 100;
+  const net = Math.max(0, Math.round((gross - lateDed - absDed) * 100) / 100);
+  const pct = gross > 0 ? Math.round(net / gross * 100) : 100;
+  document.getElementById('cr-base').textContent = '¥' + base.toLocaleString() + '.00';
+  document.getElementById('cr-bonus').textContent = '+¥' + bonus.toLocaleString('en',{minimumFractionDigits:2});
+  document.getElementById('cr-gross').textContent = '¥' + gross.toLocaleString('en',{minimumFractionDigits:2});
+  document.getElementById('cr-late').textContent = '-¥' + (late * 30).toFixed(2);
+  document.getElementById('cr-early').textContent = '-¥' + (early * 30).toFixed(2);
+  document.getElementById('cr-absent').textContent = '-¥' + absDed.toFixed(2);
+  document.getElementById('cr-daily').textContent = '¥' + daily.toFixed(2) + ' / 天';
+  document.getElementById('cr-net').textContent = '¥' + net.toLocaleString('en',{minimumFractionDigits:2});
+  document.getElementById('cr-prog').style.width = pct + '%';
+  document.getElementById('cr-prog-label').textContent = pct + '%';
+}
+updateCalc();
+
+// ===== SALARY CALC (batch) =====
+let salCalcRunning = false;
+function runSalCalc() {
+  if (salCalcRunning) return;
+  salCalcRunning = true;
+  const log = document.getElementById('sal-calc-log');
+  const steps = [
+    '正在读取薪酬模板数据（328条）...',
+    '正在调用考勤统计接口...',
+    '正在计算各员工扣款...',
+    '正在执行数据库事务写入...',
+    '正在生成审计日志记录...',
+  ];
+  let i = 0;
+  log.innerHTML = '<div style="background:var(--bg);border:1px solid var(--border-light);border-radius:var(--radius);padding:12px;font-size:12px;font-family:monospace;color:var(--text-regular)">';
+  const iv = setInterval(() => {
+    log.children[0].innerHTML += `<div>&#9654; ${steps[i]}</div>`;
+    i++;
+    if (i >= steps.length) {
+      clearInterval(iv);
+      setTimeout(() => {
+        log.innerHTML = `<div class="el-alert success" style="margin-bottom:0">
+          <span>&#10003;</span>
+          <div><strong>薪酬计算完成！</strong><br>
+          共计算 328 名在职员工 &nbsp;·&nbsp; 总额 ¥2,180,450.00 &nbsp;·&nbsp;
+          扣款 ¥12,340.00 &nbsp;·&nbsp; 事务提交成功 &nbsp;·&nbsp; 已写入审计日志</div>
+        </div>`;
+        salCalcRunning = false;
+      }, 400);
+    }
+  }, 550);
+}
+
+function showSalSlip() {
+  const tabs = document.querySelector('#page-sal .el-tabs');
+  tabs.querySelectorAll('.el-tab').forEach(t => t.classList.remove('active'));
+  tabs.querySelectorAll('.el-tab')[3].classList.add('active');
+  ['sal-list','sal-template','sal-calculate','sal-slip'].forEach(id => {
+    document.getElementById(id).style.display = id === 'sal-slip' ? 'block' : 'none';
+  });
+}
+
+// ===== CHARTS =====
+function mkChart(id, cfg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (charts[id]) { charts[id].destroy(); }
+  charts[id] = new Chart(el, cfg);
+}
+
+const trendOpts = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+  scales: {
+    y: { min: 82, max: 100, ticks: { callback: v => v + '%', font: { size: 11 } }, grid: { color: 'rgba(0,0,0,.05)' } },
+    x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+  }
+};
+
+function initDashCharts() {
+  mkChart('dash-trend', {
+    type: 'line',
+    data: {
+      labels: ['1月','2月','3月','4月','5月','6月'],
+      datasets: [
+        { data:[92,89,94,91,95,94], borderColor:'#409EFF', backgroundColor:'rgba(64,158,255,.08)', tension:.4, fill:true, pointBackgroundColor:'#409EFF', pointRadius:4, pointBorderWidth:0 },
+        { data:[95,95,95,95,95,95], borderColor:'#67C23A', borderDash:[5,4], tension:0, pointRadius:0, fill:false }
+      ]
+    },
+    options: trendOpts
+  });
+}
+
+function initRptCharts() {
+  mkChart('rpt-dept', {
+    type: 'pie',
+    data: {
+      labels: ['研发中心','市场部','财务部','人力资源部','其他'],
+      datasets: [{ data:[68,45,32,28,155], backgroundColor:['#409EFF','#67C23A','#E6A23C','#F56C6C','#909399'], borderWidth:2, borderColor:'#fff' }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } } }
+  });
+  mkChart('rpt-sal', {
+    type: 'bar',
+    data: {
+      labels: ['5千以下','5~8千','8~12千','12千以上'],
+      datasets: [{ label:'员工人数', data:[28,112,138,50], backgroundColor:['#a0cfff','#79bbff','#409EFF','#337ecc'], borderRadius:3 }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales: {
+        y:{ ticks:{ font:{ size:11 } }, grid:{ color:'rgba(0,0,0,.05)' } },
+        x:{ ticks:{ font:{ size:11 } }, grid:{ display:false } }
+      }
+    }
+  });
+  mkChart('rpt-att', {
+    type: 'line',
+    data: {
+      labels: ['1月','2月','3月','4月','5月','6月'],
+      datasets: [
+        { label:'出勤率', data:[92,89,94,91,95,94], borderColor:'#409EFF', backgroundColor:'rgba(64,158,255,.08)', tension:.4, fill:true, pointBackgroundColor:'#409EFF', pointRadius:4, pointBorderWidth:0 },
+        { label:'目标', data:[95,95,95,95,95,95], borderColor:'#67C23A', borderDash:[5,4], tension:0, pointRadius:0, fill:false }
+      ]
+    },
+    options: trendOpts
+  });
+}
+
+// Init
+setTimeout(initDashCharts, 300);
+renderDeptTree();
+</script>
+</body>
+</html>
+HTMLEOF
